@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>乙4 演習</title>
+<style>
+:root{--bg:#f6f5f0;--card:#fff;--ink:#1d2433;--sub:#667085;--line:#d9d8d0;--acc:#1f3a5f;--hz:#f2b705;--ok:#1f7a4d;--ng:#b3261e;--okbg:#e4f3ea;--ngbg:#fbe7e5;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#141821;--card:#1d2330;--ink:#e8eaf0;--sub:#9aa3b5;--line:#343c4d;--acc:#8fb4ee;--hz:#f2b705;--ok:#5fd09a;--ng:#ff8d84;--okbg:#17352a;--ngbg:#40201e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{border-bottom:4px solid var(--hz);background:var(--card);position:sticky;top:0;z-index:5}
+header h1{font-size:17px;margin:0;padding:10px 14px 0}
+nav{display:flex;gap:2px;padding:6px 8px 0}
+nav button{flex:1;border:0;background:none;color:var(--sub);padding:10px 4px;font:inherit;font-size:14px;border-bottom:3px solid transparent;cursor:pointer}
+nav button.on{color:var(--ink);border-color:var(--acc);font-weight:700}
+main{max-width:720px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:12px}
+.tag{display:inline-block;font-size:13px;color:var(--sub);margin-bottom:6px}
+.q{font-size:17px;white-space:pre-wrap;margin:0 0 12px}
+.ch{display:block;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:12px;margin:0 0 8px;font:inherit;cursor:pointer}
+.ch:hover:not(:disabled){border-color:var(--acc)}
+.ch.ok{background:var(--okbg);border-color:var(--ok)}
+.ch.ng{background:var(--ngbg);border-color:var(--ng)}
+.res{font-weight:700;font-size:18px;margin:8px 0}
+.res.ok{color:var(--ok)}.res.ng{color:var(--ng)}
+.exp{white-space:pre-wrap;border-left:4px solid var(--hz);padding:6px 12px;background:var(--bg);margin:8px 0 12px}
+.btn{background:var(--acc);color:var(--bg);border:0;border-radius:6px;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer}
+.btn.s{background:none;color:var(--ink);border:1px solid var(--line);font-weight:400;padding:6px 10px;font-size:14px}
+.btn:focus-visible,.ch:focus-visible,nav button:focus-visible{outline:3px solid var(--hz);outline-offset:2px}
+label{display:block;font-size:14px;color:var(--sub);margin:10px 0 3px}
+input,select,textarea{width:100%;font:inherit;padding:9px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+textarea{min-height:70px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+.up{color:var(--ok)}.dn{color:var(--ng)}
+.sync{font-size:13px;color:var(--sub);padding:0 14px 6px}
+.row{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 0}
+.row p{margin:0;font-size:14px}
+.rad{display:flex;gap:8px;align-items:center;margin:6px 0}.rad input[type=radio]{width:auto}
+</style>
+</head>
+<body>
+<header><h1>乙4 危険物取扱者 演習</h1>
+<nav id="nav"><button data-t="quiz">演習</button><button data-t="stats">成績</button><button data-t="admin">問題管理</button><button data-t="set">設定</button></nav>
+<div class="sync" id="sync">未同期</div></header>
+<main id="m"></main>
+<script>
+const SUBJ={law:'法令',prop:'性質・消火',phys:'物理・化学'};
+const ORDER=['law','law','prop','phys'];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ls=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+let cfg=ls('cfg',{d:'data',b:'main'}),Q=ls('Q',[]),P=ls('P',{log:[],seen:{},cycle:{},pos:0}),cur=null,tab='quiz',edit=null;
+const active=()=>Q.filter(q=>!q.del);
+const saveLocal=()=>{localStorage.setItem('Q',JSON.stringify(Q));localStorage.setItem('P',JSON.stringify(P))};
+const say=t=>$('#sync').textContent=t;
+
+/* 暗号論的乱数(偏りなし) */
+function rnd(n){const a=new Uint32Array(1),lim=Math.floor(2**32/n)*n;do crypto.getRandomValues(a);while(a[0]>=lim);return a[0]%n}
+
+/* ---- GitHub同期 ---- */
+const ready=()=>cfg.o&&cfg.r&&cfg.t;
+const url=f=>`https://api.github.com/repos/${cfg.o}/${cfg.r}/contents/${cfg.d||'data'}/${f}`;
+const H=()=>({Authorization:'Bearer '+cfg.t,Accept:'application/vnd.github+json'});
+const dec=b=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,'')),c=>c.charCodeAt(0))));
+function enc(o){const u=new TextEncoder().encode(JSON.stringify(o));let s='';for(let i=0;i<u.length;i+=8000)s+=String.fromCharCode(...u.subarray(i,i+8000));return btoa(s)}
+async function gload(f){const r=await fetch(url(f)+'?ref='+(cfg.b||'main')+'&_='+Date.now(),{headers:H(),cache:'no-store'});
+ if(r.status==404)return{data:null,sha:null};if(!r.ok)throw{status:r.status};const j=await r.json();return{data:dec(j.content),sha:j.sha}}
+async function gput(f,o,sha){const r=await fetch(url(f),{method:'PUT',headers:H(),body:JSON.stringify({message:'update '+f,content:enc(o),branch:cfg.b||'main',...(sha?{sha}:{})})});
+ if(!r.ok)throw{status:r.status}}
+function mergeQ(a,b){const m=new Map();for(const q of [...(b||[]),...a]){const o=m.get(q.id);if(!o||(q.u||0)>=(o.u||0))m.set(q.id,q)}return[...m.values()]}
+function mergeP(a,b){if(!b)return a;const k=new Set(),log=[];for(const e of [...a.log,...b.log]){const x=e[0]+'|'+e[1];if(!k.has(x)){k.add(x);log.push(e)}}
+ log.sort((x,y)=>x[0]-y[0]);const seen={},cycle={};
+ for(const s of Object.keys(SUBJ)){const ca=a.cycle[s]||0,cb=b.cycle[s]||0;cycle[s]=Math.max(ca,cb);
+  seen[s]=[...new Set([...(ca==cycle[s]?a.seen[s]||[]:[]),...(cb==cycle[s]?b.seen[s]||[]:[])])]}
+ return{log,seen,cycle,pos:Math.max(a.pos||0,b.pos||0)}}
+let busy=Promise.resolve();
+function sync(){busy=busy.then(async()=>{if(!ready()){say('ローカルのみ(設定未入力)');return}
+ say('同期中…');
+ try{for(const [f,get,mg,set] of [['questions.json',()=>Q,mergeQ,v=>Q=v],['progress.json',()=>P,mergeP,v=>P=v]]){
+   for(let i=0;i<3;i++){const r=await gload(f);set(mg(get(),r.data));saveLocal();
+    try{await gput(f,get(),r.sha);break}catch(e){if(i==2||(e.status!=409&&e.status!=422))throw e}}}
+  say('同期済み '+new Date().toLocaleTimeString('ja-JP'))}
+ catch(e){say('同期失敗('+(e.status||'通信')+') 設定を確認。記録は端末内に保持')}});return busy}
+
+/* ---- 出題 ---- */
+function pick(){for(let k=0;k<4;k++){const s=ORDER[(P.pos+k)%4],pool=active().filter(q=>q.s==s);if(!pool.length)continue;
+ P.pos=(P.pos||0)+k+1;let seen=P.seen[s]||[],un=pool.filter(q=>!seen.includes(q.id));
+ if(!un.length){P.cycle[s]=(P.cycle[s]||0)+1;P.seen[s]=[];un=pool}
+ return un[rnd(un.length)]}return null}
+function answer(i){if(cur.done)return;cur.done=true;const ok=i==cur.q.a,s=cur.q.s;
+ (P.seen[s]=P.seen[s]||[]).push(cur.q.id);P.log.push([Date.now(),cur.q.id,s,ok?1:0]);saveLocal();
+ view();sync()}
+
+/* ---- 画面 ---- */
+function view(){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tab));
+ ({quiz:vQuiz,stats:vStats,admin:vAdmin,set:vSet})[tab]()}
+function vQuiz(){const m=$('#m');if(!cur){const q=pick();if(!q){m.innerHTML='<div class="card">問題がありません。「問題管理」から追加してください。</div>';return}cur={q,done:false,sel:-1}}
+ const{q}=cur;const rem=a=>{const s=q.s,n=active().filter(x=>x.s==s).length;return `${(P.seen[s]||[]).length}/${n}`};
+ m.innerHTML=`<div class="card"><div class="tag">${SUBJ[q.s]}(今周回の消化 ${rem()})</div><p class="q">${esc(q.q)}</p>
+ ${q.c.map((c,i)=>`<button class="ch ${cur.done?(i==q.a?'ok':i==cur.sel?'ng':''):''}" ${cur.done?'disabled':''} data-i="${i}">${i+1}. ${esc(c)}</button>`).join('')}
+ ${cur.done?`<div class="res ${cur.sel==q.a?'ok':'ng'}">${cur.sel==q.a?'正解':'不正解 — 正解は '+(q.a+1)}</div><div class="exp">${esc(q.e||'(解説なし)')}</div><button class="btn" id="nx">次の問題</button>`:''}</div>`;
+ m.querySelectorAll('.ch').forEach(b=>b.onclick=()=>{cur.sel=+b.dataset.i;answer(cur.sel)});
+ const nx=$('#nx');if(nx)nx.onclick=()=>{cur=null;view();scrollTo(0,0)}}
+
+function acc(es){const n=es.length,k=es.reduce((a,e)=>a+e[3],0);return n?{p:Math.round(k/n*100),n,k}:null}
+const fm=a=>a?`${a.p}% <small>(${a.k}/${a.n})</small>`:'-';
+function vStats(){const now=Date.now(),d0=new Date();d0.setHours(0,0,0,0);const D=864e5;
+ const per=[['通算',0],['今日',+d0],['直近3日',now-3*D],['直近1週間',now-7*D],['直近1か月',now-30*D]];
+ const subs=[...Object.keys(SUBJ),'all'];const nm=s=>s=='all'?'全体':SUBJ[s];
+ const sel=(s,from,to=Infinity)=>P.log.filter(e=>e[0]>=from&&e[0]<to&&(s=='all'||e[2]==s));
+ let h=`<div class="card scroll"><table><tr><th>科目</th>${per.map(p=>`<th>${p[0]}</th>`).join('')}</tr>${subs.map(s=>`<tr><td>${nm(s)}</td>${per.map(p=>`<td>${fm(acc(sel(s,p[1])))}</td>`).join('')}</tr>`).join('')}</table></div>`;
+ /* 週次推移(直近8週) */
+ const W=8,wk=s=>Array.from({length:W},(_,i)=>{const to=now-(W-1-i)*7*D;return acc(sel(s,to-7*D,to))});
+ h+=`<div class="card scroll"><b>週別正答率の推移</b>(7日ごと・右が最新)<table><tr><th>科目</th>${Array.from({length:W},(_,i)=>`<th>${i==W-1?'今週':(W-1-i)+'週前'}</th>`).join('')}<th>前週比</th></tr>`;
+ const cols={law:'#d1495b',prop:'#2a9d8f',phys:'#e9a100'};let lines='';
+ for(const s of Object.keys(SUBJ)){const w=wk(s),a=w[W-1],b=w[W-2];let df='-';
+  if(a&&b){const d=a.p-b.p;df=`<span class="${d>0?'up':d<0?'dn':''}">${d>0?'▲':d<0?'▼':'→'} ${d>0?'+':''}${d}pt</span>`}
+  h+=`<tr><td>${SUBJ[s]}</td>${w.map(x=>`<td>${x?x.p+'%':'-'}</td>`).join('')}<td>${df}</td></tr>`;
+  let pts=w.map((x,i)=>x?[30+i*(300/(W-1)),110-x.p*1.0]:null).filter(Boolean);
+  if(pts.length)lines+=`<polyline fill="none" stroke="${cols[s]}" stroke-width="2.5" points="${pts.map(p=>p.join(',')).join(' ')}"/>`+pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="${cols[s]}"/>`).join('')}
+ h+=`</table><svg viewBox="0 0 360 130" style="width:100%;margin-top:10px"><g stroke="currentColor" opacity=".2"><line x1="30" x2="340" y1="10" y2="10"/><line x1="30" x2="340" y1="60" y2="60"/><line x1="30" x2="340" y1="110" y2="110"/></g><g font-size="10" fill="currentColor" opacity=".6"><text x="2" y="13">100%</text><text x="6" y="63">50%</text><text x="14" y="113">0%</text></g>${lines}</svg>
+ <div style="font-size:13px">${Object.keys(SUBJ).map(s=>`<span style="color:${cols[s]}">●</span> ${SUBJ[s]}　`).join('')}</div></div>`;
+ $('#m').innerHTML=h}
+
+function vAdmin(){const e=edit||{s:'law',q:'',c:['','','','',''],a:0,e:''};
+ $('#m').innerHTML=`<div class="card"><b>${edit?'問題を編集':'問題を追加'}</b>
+ <label>科目</label><select id="fs">${Object.entries(SUBJ).map(([k,v])=>`<option value="${k}" ${e.s==k?'selected':''}>${v}</option>`).join('')}</select>
+ <label>問題文</label><textarea id="fq">${esc(e.q)}</textarea>
+ <label>選択肢(正解にチェック)</label>${e.c.map((c,i)=>`<div class="rad"><input type="radio" name="fa" value="${i}" ${e.a==i?'checked':''} aria-label="正解${i+1}"><input class="fc" value="${esc(c)}" placeholder="選択肢${i+1}"></div>`).join('')}
+ <label>解説</label><textarea id="fe">${esc(e.e)}</textarea>
+ <p><button class="btn" id="sv">${edit?'更新':'追加'}</button> ${edit?'<button class="btn s" id="cn">取消</button>':''}</p></div>
+ <div class="card"><b>一括取り込み</b><label>questions.json を選択(同じIDは上書き)</label><input type="file" id="fi" accept=".json,application/json"></div>
+ <div class="card"><b>登録済み ${active().length}問</b>(法令${active().filter(q=>q.s=='law').length} / 性質・消火${active().filter(q=>q.s=='prop').length} / 物理・化学${active().filter(q=>q.s=='phys').length})
+ ${active().slice().reverse().map(q=>`<div class="row"><p><small>${SUBJ[q.s]}</small><br>${esc(q.q.slice(0,60))}</p><span style="white-space:nowrap"><button class="btn s" data-ed="${q.id}">編集</button> <button class="btn s" data-dl="${q.id}">削除</button></span></div>`).join('')}</div>`;
+ $('#sv').onclick=()=>{const c=[...document.querySelectorAll('.fc')].map(x=>x.value.trim()),q=$('#fq').value.trim();
+  if(!q||c.some(x=>!x))return alert('問題文と5つの選択肢をすべて入力してください');
+  const o={id:edit?edit.id:'q'+Date.now().toString(36)+rnd(1296).toString(36),s:$('#fs').value,q,c,a:+(document.querySelector('[name=fa]:checked')||{value:0}).value,e:$('#fe').value.trim(),u:Date.now()};
+  Q=mergeQ([o],Q);edit=null;saveLocal();vAdmin();sync()};
+ const cn=$('#cn');if(cn)cn.onclick=()=>{edit=null;vAdmin()};
+ $('#fi').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const a=JSON.parse(await f.text());if(!Array.isArray(a))throw 0;
+  const ok=a.filter(q=>q.id&&SUBJ[q.s]&&q.q&&Array.isArray(q.c)&&q.c.length==5&&q.a>=0&&q.a<5).map(q=>({...q,u:q.u||Date.now()}));
+  Q=mergeQ(ok,Q);saveLocal();vAdmin();sync();alert(ok.length+'問を取り込みました')}catch{alert('JSON形式を確認してください')}};
+ document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{edit=Q.find(q=>q.id==b.dataset.ed);vAdmin();scrollTo(0,0)});
+ document.querySelectorAll('[data-dl]').forEach(b=>b.onclick=()=>{if(!confirm('削除しますか?(成績は残ります)'))return;const q=Q.find(x=>x.id==b.dataset.dl);Q=mergeQ([{...q,del:true,u:Date.now()}],Q);saveLocal();vAdmin();sync()})}
+
+function vSet(){$('#m').innerHTML=`<div class="card"><b>GitHub同期設定</b><p style="font-size:14px;color:var(--sub);margin:4px 0">この端末にだけ保存されます(トークンはリポジトリに入りません)。WindowsとiPhoneの両方で同じ内容を入力してください。</p>
+ <label>ユーザー名</label><input id="co" value="${esc(cfg.o)}" autocapitalize="off">
+ <label>データ用リポジトリ名</label><input id="cr" value="${esc(cfg.r)}" autocapitalize="off">
+ <label>ブランチ</label><input id="cb" value="${esc(cfg.b||'main')}" autocapitalize="off">
+ <label>フォルダ</label><input id="cd" value="${esc(cfg.d||'data')}" autocapitalize="off">
+ <label>Personal Access Token(Contents: Read and write)</label><input id="ct" type="password" value="${esc(cfg.t)}" autocomplete="off">
+ <p><button class="btn" id="cs">保存して同期</button></p></div>`;
+ $('#cs').onclick=()=>{cfg={o:$('#co').value.trim(),r:$('#cr').value.trim(),b:$('#cb').value.trim()||'main',d:$('#cd').value.trim()||'data',t:$('#ct').value.trim()};localStorage.setItem('cfg',JSON.stringify(cfg));sync().then(()=>{cur=null;tab='quiz';view()})}}
+
+$('#nav').onclick=e=>{const t=e.target.dataset.t;if(t){tab=t;edit=null;view();if(t!='set')sync().then(()=>{if(tab==t&&t!='quiz')view()})}};
+tab=ready()?'quiz':'set';view();sync().then(()=>{if(tab=='quiz'&&!cur)view()});
+</script>
+</body>
+</html>
