@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>乙4 暗記集</title>
+<style>
+:root{--bg:#f6f5f0;--card:#fff;--ink:#1d2433;--sub:#667085;--line:#d9d8d0;--acc:#1f3a5f;--hz:#f2b705;--hl:#fff1a8;--ng:#b3261e;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#141821;--card:#1d2330;--ink:#e8eaf0;--sub:#9aa3b5;--line:#343c4d;--acc:#8fb4ee;--hl:#5a4a0c;--ng:#ff8d84;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{background:var(--card);border-bottom:4px solid var(--hz);padding:8px 12px;position:sticky;top:0;z-index:5}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.bar a{font-weight:700;font-size:17px;color:var(--ink);text-decoration:none}
+.sync{font-size:12px;color:var(--sub);margin-top:3px}
+main{max-width:860px;margin:0 auto;padding:12px}
+a{color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px 14px;margin-bottom:10px}
+.item{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.item small,.crumb,.meta{color:var(--sub);font-size:13px}
+.big{display:block;text-decoration:none;color:var(--ink);padding:18px 14px;margin-bottom:10px;background:var(--card);border:1px solid var(--line);border-left:8px solid var(--hz);border-radius:6px;font-size:19px;font-weight:700}
+.big small{display:block;font-weight:400}
+.btn{background:var(--acc);color:var(--bg);border:0;border-radius:6px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}
+.btn.s{background:none;color:var(--ink);border:1px solid var(--line);font-weight:400;padding:5px 10px;font-size:14px}
+.btn.s.on{background:var(--hz);color:#1d2433;border-color:var(--hz);font-weight:700}
+.btn.d{color:var(--ng);border-color:var(--ng)}
+.btn:disabled{opacity:.3;cursor:default}
+input,select,textarea{width:100%;font:inherit;padding:9px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+header input{background:var(--bg)}
+textarea{min-height:320px;font-size:15px}
+label{display:block;font-size:14px;color:var(--sub);margin:10px 0 3px}
+h3{margin:4px 0 8px;font-size:19px}h4{margin:14px 0 4px;border-left:5px solid var(--hz);padding-left:8px;font-size:16px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;min-width:100%;font-size:14px;margin:6px 0}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{background:var(--bg);white-space:nowrap}
+mark{background:var(--hl);color:inherit;padding:0 2px}
+p{margin:6px 0}ul{margin:6px 0;padding-left:22px}img{max-width:100%;height:auto;border-radius:4px;border:1px solid var(--line)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+</style>
+</head>
+<body>
+<header>
+<div class="bar">
+  <!-- 左側:戻るボタンとタイトル -->
+  <span><button class="btn s" id="up" hidden>‹ 戻る</button> <a href="#">乙4 暗記集</a></span>
+
+  <!-- 右側:演習アプリへのリンクと、閲覧/編集の切り替え -->
+  <span>
+    <a href="index.html" class="btn s" style="display:inline-block;text-decoration:none">演習 ›</a>
+    <button class="btn s" id="mode">閲覧中</button>
+  </span>
+</div>
+<input id="q" type="search" placeholder="検索(タイトル・本文)" aria-label="検索">
+<div class="sync" id="sync"></div>
+</header>
+<main id="m"></main>
+<script>
+const TOP={law:'法令',prop:'性質・消火',phys:'物理・化学'};
+const $=s=>document.querySelector(s);
+const e=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ls=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+/* ---- 初期の分類(第2階層)。あとから追加・名前変更・削除できます ---- */
+const C=(top,names)=>names.map((n,i)=>({id:top+'-'+(i+1),top,name:n,u:1}));
+const SEED={cats:[
+...C('law',['施設の区分と基準','許可・届出・検査などの手続き','保安体制(監督者・予防規程・点検)','危険物取扱者・免状','貯蔵・取扱い・運搬・移送の基準','消火設備・警報設備','命令・罰則']),
+{id:'prop-0',top:'prop',name:'危険物の類別(第1〜第6類)',u:1},
+...C('prop',['第4類の共通事項','特殊引火物','第1石油類','アルコール類','第2石油類','第3石油類','第4石油類・動植物油類','消火方法']),
+...C('phys',['物理(熱・状態変化・静電気)','化学の基礎(物質・反応)','燃焼の理論','消火の理論'])],
+pages:[
+{id:'s1',cat:'law-1',title:'保安距離が必要な施設と距離',u:1,body:"## 保安距離が必要な施設\n- 製造所\n- 屋内貯蔵所\n- 屋外タンク貯蔵所\n- 屋外貯蔵所\n- 一般取扱所\n==不要==:屋内タンク・地下タンク・簡易タンク・移動タンク貯蔵所、給油取扱所、販売取扱所\n\n## 保安距離の数値\n| 対象 | 距離 |\n|---|---|\n| 一般の住居(同一敷地内を除く) | 10m以上 |\n| 学校・病院・劇場など | 30m以上 |\n| 重要文化財など | 50m以上 |\n| 高圧ガス・液化石油ガス施設 | 20m以上 |\n| 特別高圧架空電線 7,000V超35,000V以下 | 水平距離3m以上 |\n| 特別高圧架空電線 35,000V超 | 水平距離5m以上 |"},
+{id:'s2',cat:'law-1',title:'販売取扱所(第1種・第2種)',u:1,body:"| 区分 | 指定数量の倍数 | 壁 | はり |\n|---|---|---|---|\n| 第1種 | 15以下 | 準耐火構造(店舗部分とその他の部分との隔壁は耐火構造) | 不燃材料 |\n| 第2種 | 15超40以下 | 耐火構造 | 耐火構造 |\n- 第2種は柱・床も耐火構造\n- ==小分け販売は不可==。容器入りのまま販売する\n- 第1種でも第4類以外を扱える"},
+{id:'s3',cat:'prop-2',title:'特殊引火物4つとひっかけ',u:1,body:"- ジエチルエーテル\n- 二硫化炭素\n- アセトアルデヒド\n- 酸化プロピレン\n\n## ひっかけ\n- ジエチルエーテルは水に==溶けない==\n- アセトアルデヒド・酸化プロピレンは水に溶ける。銅・銀・水銀・マグネシウム(合金含む)を使わない\n- 二硫化炭素は==水没貯蔵=="},
+{id:'s4',cat:'prop-0',title:'危険物の類別(第1類〜第6類)の性質・表示・消火',u:1,body:"| 類 | 名称 | 状態 | 性質 |\n|---|---|---|---|\n| 第1類 | 酸化性固体 | 固体 | 他の物質を酸化させ、燃焼を促進する。自らは燃えない |\n| 第2類 | 可燃性固体 | 固体 | 火炎で着火しやすい、または比較的低温で引火しやすい |\n| 第3類 | 自然発火性物質及び禁水性物質 | 固体または液体 | 空気中で自然発火する、または水と接触して発火・可燃性ガスを発生する |\n| 第4類 | 引火性液体 | ==液体のみ== | 蒸気が引火しやすい |\n| 第5類 | 自己反応性物質 | 固体または液体 | 加熱・衝撃で分解し、爆発的に燃焼する |\n| 第6類 | 酸化性液体 | ==液体のみ== | 他の物質を酸化させる。自らは燃えない |\n\n## 運搬容器の表示\n| 類 | 表示 |\n|---|---|\n| 第1類 | 火気・衝撃注意、可燃物接触注意(アルカリ金属の過酸化物は「禁水」を加える) |\n| 第2類 | 火気注意(鉄粉・金属粉・マグネシウムは「禁水」を加える。引火性固体は「火気厳禁」) |\n| 第3類 | 自然発火性物質は「空気接触厳禁」「火気厳禁」、禁水性物質は「禁水」 |\n| 第4類 | 火気厳禁 |\n| 第5類 | 火気厳禁、衝撃注意 |\n| 第6類 | 可燃物接触注意 |\n\n## 消火の考え方 ==要確認==\n- 第1類:水で冷却が基本。アルカリ金属の過酸化物は注水禁止(乾燥砂など)\n- 第2類:水・泡などで冷却。鉄粉・金属粉・マグネシウムは注水不可(乾燥砂など)\n- 第3類:禁水性物質は注水不可(乾燥砂・炭酸水素塩類粉末など)。黄リンは水・泡が使える\n- 第4類:窒息消火(泡・粉末・二酸化炭素・ハロゲン化物)。水溶性は水溶性液体用泡\n- 第5類:多量の水(泡)で冷却。酸素を含むので窒息消火は効果が薄い\n- 第6類:物質ごとに異なる\n\n## 代表例\n- 第1類:塩素酸塩類、過塩素酸塩類、無機過酸化物、硝酸塩類、過マンガン酸塩類\n- 第2類:硫化リン、赤リン、硫黄、鉄粉、金属粉、マグネシウム、引火性固体\n- 第3類:カリウム、ナトリウム、アルキルアルミニウム、黄リン\n- 第4類:特殊引火物、第1〜第4石油類、アルコール類、動植物油類\n- 第5類:有機過酸化物、硝酸エステル類、ニトロ化合物\n- 第6類:過塩素酸、過酸化水素、硝酸"}]};
+SEED.pages[2].cat='prop-2';
+/* 特殊引火物の分類IDに合わせる */
+SEED.pages[2].cat=SEED.cats.find(c=>c.top=='prop'&&c.name=='特殊引火物').id;
+let cfg=ls('cfg',{}),N=ls('N',null)||JSON.parse(JSON.stringify(SEED)),edit=false;
+N={cats:mergeL(N.cats,SEED.cats),pages:mergeL(N.pages,SEED.pages)};
+let PI=ls('PI',[]);
+const save=()=>localStorage.setItem('N',JSON.stringify(N));
+const say=t=>$('#sync').textContent=t;
+/* 並び順: o(数値)の小さい順。oがないものは登録順のまま末尾側に並ぶ */
+const srt=a=>a.map((x,i)=>[x,i]).sort((p,q)=>(p[0].o??1e9)-(q[0].o??1e9)||p[1]-q[1]).map(p=>p[0]);
+const CS=t=>srt(N.cats.filter(c=>!c.del&&c.top==t)),PG=c=>srt(N.pages.filter(p=>!p.del&&p.cat==c));
+/* 上下入れ替え: kind='c'(分類)/'p'(ページ)、d=-1(上へ)/+1(下へ) */
+function mv(kind,id,d){const it=(kind=='c'?N.cats:N.pages).find(x=>x.id==id);if(!it)return;
+ const L=kind=='c'?CS(it.top):PG(it.cat),i=L.findIndex(x=>x.id==id),j=i+d;if(j<0||j>=L.length)return;
+ [L[i],L[j]]=[L[j],L[i]];const now=Date.now(),m=new Map(L.map((x,k)=>[x.id,k+1]));
+ const f=x=>m.has(x.id)?{...x,o:m.get(x.id),u:now}:x;
+ if(kind=='c')N.cats=N.cats.map(f);else N.pages=N.pages.map(f);save();render();sync()}
+const ud=(k,id,i,n)=>`<button class="btn s" data-mv="${k}:${id}:-1" ${i==0?'disabled':''} aria-label="上へ">▲</button> <button class="btn s" data-mv="${k}:${id}:1" ${i==n-1?'disabled':''} aria-label="下へ">▼</button>`;
+const bindMv=()=>document.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{const[k,id,d]=b.dataset.mv.split(':');mv(k,id,+d)});
+const catOf=id=>N.cats.find(c=>c.id==id&&!c.del),pgOf=id=>N.pages.find(p=>p.id==id&&!p.del);
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+
+/* ---- GitHub同期(演習アプリと同じ設定を使用) ---- */
+const ready=()=>cfg.o&&cfg.r&&cfg.t;
+const url=f=>`https://api.github.com/repos/${cfg.o}/${cfg.r}/contents/${cfg.d||'data'}/${f}`;
+const H=()=>({Authorization:'Bearer '+cfg.t,Accept:'application/vnd.github+json'});
+const dec=b=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,'')),c=>c.charCodeAt(0))));
+function enc(o){const u=new TextEncoder().encode(JSON.stringify(o));let s='';for(let i=0;i<u.length;i+=8000)s+=String.fromCharCode(...u.subarray(i,i+8000));return btoa(s)}
+async function gload(f){const r=await fetch(url(f)+'?ref='+(cfg.b||'main')+'&_='+Date.now(),{headers:H(),cache:'no-store'});
+ if(r.status==404)return{data:null,sha:null};if(!r.ok)throw{status:r.status};const j=await r.json();return{data:dec(j.content),sha:j.sha}}
+async function gput(f,o,sha){const r=await fetch(url(f),{method:'PUT',headers:H(),body:JSON.stringify({message:'update '+f,content:enc(o),branch:cfg.b||'main',...(sha?{sha}:{})})});
+ if(!r.ok)throw{status:r.status}}
+function mergeL(a,b){const m=new Map();for(const x of [...(b||[]),...a]){const o=m.get(x.id);if(!o||(x.u||0)>=(o.u||0))m.set(x.id,x)}return[...m.values()]}
+const by=(x,y)=>x.id<y.id?-1:1,norm=n=>JSON.stringify([[...(n.cats||[])].sort(by),[...(n.pages||[])].sort(by)]);
+let busy=Promise.resolve();
+function sync(){busy=busy.then(async()=>{if(!ready()){say('ローカルのみ(同期設定なし。演習アプリの「設定」で入力)');return}
+ say('同期中…');
+ try{await flushImgs();for(let i=0;i<3;i++){const r=await gload('notes.json');
+   if(r.data)N={cats:mergeL(N.cats,r.data.cats),pages:mergeL(N.pages,r.data.pages)};save();
+   if(!r.data||norm(N)!=norm(r.data)){try{await gput('notes.json',N,r.sha)}catch(x){if(i==2||(x.status!=409&&x.status!=422))throw x;continue}}
+   break}
+  say('同期済み '+new Date().toLocaleTimeString('ja-JP'));if(!/^#[en]\//.test(location.hash)&&!$('#q').value)render()}
+ catch(x){say('同期失敗('+(x.status||'通信')+') 記録は端末内に保持')}});return busy}
+
+/* ---- 本文の書式: ## 見出し / - 箇条書き / | 表 | / **太字** / ==強調== ---- */
+function fmt(t){const L=e(t).split('\n'),inl=s=>s.replace(/!\[(.*?)\]\(img:(\w+)\)/g,'<img data-img="$2" alt="$1">').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/==(.+?)==/g,'<mark>$1</mark>');let h='',i=0;
+ while(i<L.length){const l=L[i];
+  if(/^\|/.test(l)){const R=[];while(i<L.length&&/^\|/.test(L[i])){if(!/^\|[\s:|-]+\|?$/.test(L[i]))R.push(L[i].replace(/^\||\|\s*$/g,'').split('|').map(x=>inl(x.trim())));i++}
+   h+='<div class="scroll"><table>'+R.map((r,k)=>'<tr>'+r.map(c=>k?`<td>${c}</td>`:`<th>${c}</th>`).join('')+'</tr>').join('')+'</table></div>';continue}
+  if(/^- /.test(l)){h+='<ul>';while(i<L.length&&/^- /.test(L[i])){h+='<li>'+inl(L[i].slice(2))+'</li>';i++}h+='</ul>';continue}
+  if(/^#+ /.test(l)){h+='<h4>'+inl(l.replace(/^#+ /,''))+'</h4>';i++;continue}
+  h+=l.trim()?'<p>'+inl(l)+'</p>':'';i++}
+ return h}
+
+/* ---- Excel貼り付け(タブ区切り→表) ---- */
+function tsv(t){const R=[];let r=[],c='',q=false;for(let i=0;i<t.length;i++){const h=t[i];
+ if(q){if(h=='"'){if(t[i+1]=='"'){c+='"';i++}else q=false}else c+=h}
+ else if(h=='"'&&!c)q=true;else if(h=='\t'){r.push(c);c=''}
+ else if(h=='\n'||h=='\r'){if(h=='\r'&&t[i+1]=='\n')i++;r.push(c);R.push(r);r=[];c=''}else c+=h}
+ r.push(c);R.push(r);return R}
+function toMd(R){const w=Math.max(...R.map(r=>r.length)),cl=x=>String(x??'').replace(/\|/g,'｜').replace(/\s*\n\s*/g,' ').trim();
+ const L=R.map(r=>'| '+Array.from({length:w},(_,i)=>cl(r[i])).join(' | ')+' |');L.splice(1,0,'|'+'---|'.repeat(w));return '\n'+L.join('\n')+'\n'}
+function ins(x){const t=$('#fb');t.setRangeText(x,t.selectionStart,t.selectionEnd,'end');t.focus()}
+/* ---- 画像(データ用リポジトリの img/ に保存。端末にもキャッシュ) ---- */
+const IM=new Map();
+function shrink(f){return new Promise((ok,ng)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const k=Math.min(1,1200/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);c.toBlob(b=>b?ok(b):ng(),'image/jpeg',.82);URL.revokeObjectURL(u)};im.onerror=ng;im.src=u})}
+async function addImage(f){try{const b=await shrink(f),id=uid('i'),c=await caches.open('anki-img');await c.put('/img/'+id,new Response(b));
+ PI.push(id);localStorage.setItem('PI',JSON.stringify(PI));ins('\n![画像](img:'+id+')\n');flushImgs()}catch(x){alert('画像を追加できませんでした')}}
+async function flushImgs(){if(!ready()||!PI.length)return;try{const c=await caches.open('anki-img');
+ for(const id of [...PI]){try{const r=await c.match('/img/'+id);if(!r){PI=PI.filter(x=>x!=id);continue}
+  const b=await r.blob(),d=await new Promise(o=>{const fr=new FileReader();fr.onload=()=>o(fr.result.split(',')[1]);fr.readAsDataURL(b)});
+  const x=await fetch(url('img/'+id+'.jpg'),{method:'PUT',headers:H(),body:JSON.stringify({message:'add image',content:d,branch:cfg.b||'main'})});
+  if(x.ok||x.status==422)PI=PI.filter(y=>y!=id)}catch{}}}catch{}
+ localStorage.setItem('PI',JSON.stringify(PI))}
+async function img(id){if(IM.has(id))return IM.get(id);try{const c=await caches.open('anki-img');let r=await c.match('/img/'+id);
+ if(!r){if(!ready())return null;const x=await fetch(url('img/'+id+'.jpg')+'?ref='+(cfg.b||'main'),{headers:{...H(),Accept:'application/vnd.github.raw+json'}});if(!x.ok)return null;await c.put('/img/'+id,x.clone());r=x}
+ const u=URL.createObjectURL(await r.blob());IM.set(id,u);return u}catch{return null}}
+function hyd(){document.querySelectorAll('img[data-img]').forEach(async el=>{const u=await img(el.dataset.img);if(u)el.src=u;else el.alt='(画像を読み込めません)'})}
+
+/* ---- 画面 ---- */
+const crumb=(t,c,p)=>`<div class="crumb"><a href="#">暗記集</a>${t?` › <a href="#t/${t}">${TOP[t]}</a>`:''}${c?` › <a href="#c/${c.id}">${e(c.name)}</a>`:''}${p?' › '+e(p.title):''}</div>`;
+function vHome(){$('#m').innerHTML=Object.entries(TOP).map(([t,n])=>{const cs=CS(t);return `<a class="big" href="#t/${t}">${n}<small>${cs.length}分類 / ${cs.reduce((a,c)=>a+PG(c.id).length,0)}ページ</small></a>`}).join('')}
+function vTop(t){if(!TOP[t])return vHome();
+ $('#m').innerHTML=crumb(t)+`<h3>${TOP[t]}</h3><div class="card">${CS(t).map((c,i,A)=>`<div class="item"><a href="#c/${c.id}" style="flex:1;text-decoration:none;color:inherit">${e(c.name)}<br><small>${PG(c.id).length}ページ</small></a>${edit?`<span>${ud('c',c.id,i,A.length)} <button class="btn s" data-rn="${c.id}">名前変更</button> <button class="btn s d" data-dc="${c.id}">削除</button></span>`:''}</div>`).join('')||'<p class="meta">分類がありません</p>'}</div>${edit?`<button class="btn" id="ac">＋ 分類を追加</button>`:''}`;
+ const ac=$('#ac');if(ac)ac.onclick=()=>{const n=prompt('新しい分類の名前');if(!n||!n.trim())return;N.cats.push({id:uid('c'),top:t,name:n.trim(),u:Date.now()});save();render();sync()};
+ bindMv();
+ document.querySelectorAll('[data-rn]').forEach(b=>b.onclick=()=>{const c=catOf(b.dataset.rn),n=prompt('分類の名前',c.name);if(!n||!n.trim())return;N.cats=N.cats.map(x=>x.id==c.id?{...x,name:n.trim(),u:Date.now()}:x);save();render();sync()});
+ document.querySelectorAll('[data-dc]').forEach(b=>b.onclick=()=>{const c=catOf(b.dataset.dc);if(PG(c.id).length)return alert('ページがある分類は削除できません。ページを移動または削除してください。');if(!confirm('分類「'+c.name+'」を削除しますか?'))return;N.cats=N.cats.map(x=>x.id==c.id?{...x,del:true,u:Date.now()}:x);save();render();sync()})}
+function vCat(id){const c=catOf(id);if(!c)return vHome();
+ $('#m').innerHTML=crumb(c.top,c)+`<h3>${e(c.name)}</h3><div class="card">${PG(id).map((p,i,A)=>edit?`<div class="item"><a href="#p/${p.id}" style="flex:1;text-decoration:none;color:inherit">${e(p.title)}</a><span>${ud('p',p.id,i,A.length)}</span></div>`:`<a class="item" href="#p/${p.id}">${e(p.title)}<small>›</small></a>`).join('')||'<p class="meta">ページがありません</p>'}</div>${edit?`<a class="btn" href="#n/${id}" style="display:inline-block;text-decoration:none">＋ ページを追加</a>`:''}`;bindMv()}
+function vPage(id){const p=pgOf(id);if(!p)return vHome();const c=catOf(p.cat)||{id:'',name:'?',top:''};
+ $('#m').innerHTML=crumb(c.top,c,p)+`<div class="card"><h3>${e(p.title)}</h3>${fmt(p.body)}<p class="meta">${p.u>1e12?'更新 '+new Date(p.u).toLocaleDateString('ja-JP'):''}</p></div>${edit?`<div class="row"><a class="btn" href="#e/${p.id}" style="text-decoration:none">編集</a><button class="btn s d" id="dp">削除</button></div>`:''}`;
+ hyd();const d=$('#dp');if(d)d.onclick=()=>{if(!confirm('「'+p.title+'」を削除しますか?'))return;N.pages=N.pages.map(x=>x.id==p.id?{...x,del:true,u:Date.now()}:x);save();location.hash='#c/'+p.cat;sync()}}
+function form(p,isNew){const opts=Object.entries(TOP).map(([t,n])=>`<optgroup label="${n}">${CS(t).map(c=>`<option value="${c.id}" ${c.id==p.cat?'selected':''}>${e(c.name)}</option>`).join('')}</optgroup>`).join('');
+ $('#m').innerHTML=`<div class="card"><b>${isNew?'ページを追加':'ページを編集'}</b>
+ <label>分類(第2階層)</label><select id="fc">${opts}</select>
+ <label>タイトル</label><input id="ft" value="${e(p.title)}">
+ <label>本文 <small>(## 見出し / - 箇条書き / | 表 | / **太字** / ==強調==。Excelの表・画像は貼り付けできます)</small></label>
+ <textarea id="fb">${e(p.body)}</textarea>
+ <div class="row"><button class="btn s" id="tb">表のひな形を挿入</button><button class="btn s" id="ib">画像を挿入</button><input type="file" id="fi" accept="image/*" hidden></div>
+ <div class="row"><button class="btn" id="sv">保存</button><button class="btn s" id="cn">取消</button></div></div>`;
+ $('#tb').onclick=()=>{const t=$('#fb');t.value+=(t.value&&!t.value.endsWith('\n')?'\n':'')+'| 項目 | 内容 |\n|---|---|\n|  |  |\n'};
+ $('#ib').onclick=()=>$('#fi').click();
+ $('#fi').onchange=ev=>{const f=ev.target.files[0];if(f)addImage(f);ev.target.value=''};
+ $('#fb').addEventListener('paste',ev=>{const cd=ev.clipboardData;if(!cd)return;const t=cd.getData('text/plain');
+  if(t.includes('\t')){ev.preventDefault();ins(toMd(tsv(t.replace(/(\r?\n)+$/,''))));return}
+  if(!t){const f=[...cd.files].find(x=>x.type.startsWith('image/'));if(f){ev.preventDefault();addImage(f)}}});
+ $('#cn').onclick=()=>history.back();
+ $('#sv').onclick=()=>{const title=$('#ft').value.trim();if(!title)return alert('タイトルを入力してください');
+  const o={id:isNew?uid('p'):p.id,cat:$('#fc').value,title,body:$('#fb').value,u:Date.now(),...(p.o!=null?{o:p.o}:{})};
+  N.pages=isNew?[...N.pages,o]:N.pages.map(x=>x.id==o.id?o:x);save();location.replace('#p/'+o.id);sync()}}
+function vEdit(id){const p=pgOf(id);if(!p)return vHome();form(p,false)}
+function vNew(cid){if(!catOf(cid))return vHome();form({cat:cid,title:'',body:''},true)}
+function vSearch(k){const ws=k.toLowerCase().split(/\s+/).filter(Boolean);
+ const hit=N.pages.filter(p=>!p.del&&catOf(p.cat)).filter(p=>{const s=(p.title+'\n'+p.body).toLowerCase();return ws.every(w=>s.includes(w))});
+ $('#m').innerHTML=`<p class="meta">${hit.length}件</p><div class="card">${hit.map(p=>{const c=catOf(p.cat),s=p.body.replace(/!\[.*?\]\(img:\w+\)/g,'').replace(/[|#\-=*\n]+/g,' '),i=Math.max(0,s.toLowerCase().indexOf(ws[0])),sn=s.slice(Math.max(0,i-20),i+50);
+  return `<a class="item" href="#p/${p.id}" onclick="clr()" style="align-items:flex-start"><span>${e(p.title)}<br><small>${TOP[c.top]} › ${e(c.name)}</small><br><small>${e(sn)}</small></span></a>`}).join('')||'<p class="meta">見つかりません</p>'}</div>`}
+const clr=()=>{$('#q').value='';setTimeout(render)};
+function parent(){const[t,a]=decodeURIComponent(location.hash.slice(1)).split('/');
+ if(t=='t'&&TOP[a])return '';if(t=='c'){const c=catOf(a);return c?'#t/'+c.top:''}
+ if(t=='p'){const p=pgOf(a);return p?'#c/'+p.cat:''}if(t=='e')return '#p/'+a;if(t=='n')return '#c/'+a;return null}
+$('#up').onclick=()=>{if($('#q').value){$('#q').value='';render();return}const p=parent();if(p!==null)location.hash=p};
+function render(){$('#mode').textContent=edit?'編集モード':'閲覧中';$('#mode').classList.toggle('on',edit);
+ const k=$('#q').value.trim();$('#up').hidden=!k&&parent()===null;if(k)return vSearch(k);
+ const[t,a]=decodeURIComponent(location.hash.slice(1)).split('/');({t:vTop,c:vCat,p:vPage,e:vEdit,n:vNew}[t]||vHome)(a)}
+$('#mode').onclick=()=>{edit=!edit;render()};
+$('#q').oninput=render;
+addEventListener('hashchange',()=>{$('#q').value='';render();scrollTo(0,0)});
+render();sync();
+</script>
+</body>
+</html>
